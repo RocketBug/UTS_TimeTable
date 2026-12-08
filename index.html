@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autumn 2027 Timetable Stack Explorer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header card">
+      <div class="header-top">
+        <div>
+          <h1>Autumn 2027 Timetable Stack Explorer</h1>
+          <p class="subtitle">
+            Light-mode weekly view of all verified schedules (Sydney time, 9.5h on campus + 4.0h online lectures)
+          </p>
+        </div>
+        <div class="view-switcher" role="tablist" aria-label="View mode">
+          <button type="button" class="view-btn" data-view="focus" aria-selected="true">Focus View</button>
+          <button type="button" class="view-btn" data-view="compare" aria-selected="false">Compare All Weeks</button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="filter-pills" id="category-pills" role="group" aria-label="Schedule category filters">
+          <button type="button" class="pill-btn" data-cat="top" data-active="true">Top Picks</button>
+          <button type="button" class="pill-btn pill-star" data-cat="top2" data-active="false">★ Your Top 2</button>
+          <button type="button" class="pill-btn" data-cat="safe2d" data-active="false">All 12 Safe 2-Day</button>
+          <button type="button" class="pill-btn" data-cat="work2d" data-active="false">2 Free Workdays</button>
+          <button type="button" class="pill-btn" data-cat="fulltime" data-active="false">Full-Time / Evening</button>
+          <button type="button" class="pill-btn" data-cat="cond" data-active="false">If AIS 02 Unlocks</button>
+          <button type="button" class="pill-btn" data-cat="all" data-active="false">All 24</button>
+        </div>
+
+        <div class="quick-toggles">
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-lectures" checked />
+            <span>Show online lectures</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-workdays" checked />
+            <span>Highlight free 9–5 workdays</span>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- FOCUS VIEW -->
+    <section id="focus-view" class="focus-layout">
+      <aside class="sidebar-list" id="schedule-list" aria-label="Schedules"></aside>
+
+      <main class="focus-main">
+        <div class="card detail-card" id="detail-header"></div>
+
+        <div class="card calendar-card">
+          <div class="calendar-card-head">
+            <h2>Weekly Stack (Mon–Fri, 9:00 am – 9:30 pm)</h2>
+            <div class="legend" aria-label="Subject legend">
+              <span class="legend-item"><span class="swatch swatch-DL"></span>DL Lab</span>
+              <span class="legend-item"><span class="swatch swatch-SAS"></span>SAS Lab</span>
+              <span class="legend-item"><span class="swatch swatch-AIS"></span>AI Studio</span>
+              <span class="legend-item"><span class="swatch swatch-TIM"></span>TIM Tut</span>
+              <span class="legend-item"><span class="swatch swatch-LEC"></span>Online Lec</span>
+              <span class="legend-item"><span class="swatch swatch-WORK"></span>Free 9–5</span>
+            </div>
+          </div>
+          <div class="calendar-scroll">
+            <div id="focus-calendar"></div>
+          </div>
+        </div>
+
+        <div class="card pros-cons-card" id="pros-cons-box"></div>
+      </main>
+    </section>
+
+    <!-- COMPARE ALL WEEKS VIEW -->
+    <section id="compare-view" class="compare-view hidden" aria-label="Compare all weeks">
+      <div class="compare-intro card">
+        <div>
+          <h2>Compare Weekly Stacks Side by Side</h2>
+          <p class="subtitle">Click any weekly stack card to inspect full timings, breaks, and warnings in Focus View.</p>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch swatch-DL"></span>DL</span>
+          <span class="legend-item"><span class="swatch swatch-SAS"></span>SAS</span>
+          <span class="legend-item"><span class="swatch swatch-AIS"></span>AIS</span>
+          <span class="legend-item"><span class="swatch swatch-TIM"></span>TIM</span>
+          <span class="legend-item"><span class="swatch swatch-LEC"></span>Online</span>
+          <span class="legend-item"><span class="swatch swatch-WORK"></span>Free 9–5</span>
+        </div>
+      </div>
+      <div id="compare-grid" class="compare-grid"></div>
+    </section>
+
+    <!-- COMPACT ALLOCATE+ FOOTER -->
+    <footer class="card allocate-footer">
+      <div class="allocate-head">
+        <h2>Allocate+ Quick Reference (Maximize 2-Day Survival)</h2>
+        <span class="badge badge-safe">79.4%–84.7% 2-Day Survival</span>
+      </div>
+      <div class="allocate-grid">
+        <div class="allocate-ladder">
+          <div><strong>DL:</strong> <code>07</code>, <code>10</code>, <code>04</code> <span class="muted">(4th: <code>08</code>)</span></div>
+          <div><strong>SAS:</strong> <code>03</code>, <code>02</code>, <code>01</code> <span class="muted">(4th: <code>05</code>)</span></div>
+          <div><strong>TIM:</strong> <code>10</code>, <code>07</code>, <code>08</code> <span class="muted">(4th: <code>02</code>)</span></div>
+          <div><strong>AIS:</strong> <code>01</code> <span class="muted">(waitlist <code>02</code>)</span></div>
+        </div>
+        <p class="allocate-note">
+          <strong>Why this ladder?</strong> <code>DL 07/10</code> + <code>SAS 03</code> are universal hubs compatible with both Thu TIM slots. Once 2 days are locked, swap to <code>S04</code> or <code>Plan A</code> in <em>Review &amp; Adjust</em> if open.
+          <strong>Greyed-out verdict:</strong> <code>AIS 02</code> (Tue 6–9 pm) is worth waitlisting (+18 Tue+Thu 2-day options &amp; a campus-free Wednesday), whereas <code>SAS 04</code> (Thu 5:30–7 pm) clashes with <code>DL 08</code>, <code>DL 01/09</code>, and <code>TIM 10</code> and can be skipped.
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,826 @@
+'use strict';
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const START_MIN = 540;  // 9:00 am
+const END_MIN = 1290;   // 9:30 pm
+const TOTAL_MINS = END_MIN - START_MIN; // 750 mins
+const WORK_START = 540; // 9:00 am
+const WORK_END = 1020;  // 5:00 pm
+
+const LECTURES = [
+  { day: 'Mon', start: 780, end: 840, subj: 'TIM', label: 'TIM Lec (Online)' },
+  { day: 'Wed', start: 780, end: 870, subj: 'DL',  label: 'DL Lec (Online)' },
+  { day: 'Fri', start: 810, end: 900, subj: 'SAS', label: 'SAS Lec (Online)' }
+];
+
+const SLOTS = {
+  DL: {
+    '07/10': { day: 'Wed', start: 900,  end: 1080 },
+    '02/11': { day: 'Wed', start: 1080, end: 1260 },
+    '04':    { day: 'Thu', start: 600,  end: 780  },
+    '13':    { day: 'Thu', start: 660,  end: 840  },
+    '08':    { day: 'Thu', start: 900,  end: 1080 },
+    '01/09': { day: 'Thu', start: 1080, end: 1260 },
+    '12':    { day: 'Fri', start: 600,  end: 780  },
+    '05':    { day: 'Fri', start: 630,  end: 810  },
+    '06':    { day: 'Fri', start: 900,  end: 1080 },
+    '03':    { day: 'Fri', start: 1080, end: 1260 }
+  },
+  SAS: {
+    '01': { day: 'Thu', start: 720,  end: 810  },
+    '02': { day: 'Thu', start: 810,  end: 900  },
+    '03': { day: 'Thu', start: 960,  end: 1050 },
+    '04': { day: 'Thu', start: 1050, end: 1140, greyed: true },
+    '05': { day: 'Thu', start: 1140, end: 1230 }
+  },
+  AIS: {
+    '02': { day: 'Tue', start: 1080, end: 1260, greyed: true },
+    '01': { day: 'Wed', start: 1080, end: 1260 }
+  },
+  TIM: {
+    '01': { day: 'Mon', start: 840,  end: 960  },
+    '02': { day: 'Mon', start: 960,  end: 1080 },
+    '03': { day: 'Mon', start: 1080, end: 1200 },
+    '08': { day: 'Tue', start: 720,  end: 840  },
+    '11': { day: 'Wed', start: 1080, end: 1200 },
+    '07': { day: 'Thu', start: 720,  end: 840  },
+    '10': { day: 'Thu', start: 1080, end: 1200 },
+    '04': { day: 'Fri', start: 600,  end: 720  },
+    '05': { day: 'Fri', start: 720,  end: 840  },
+    '06': { day: 'Fri', start: 840,  end: 960  },
+    '09': { day: 'Fri', start: 960,  end: 1080 }
+  }
+};
+
+const SCHEDULES = [
+  // ★ USER'S TOP TWO (PINNED AT TOP)
+  {
+    id: 'S04', code: 'S04', title: 'S04 — Balanced 2-Day (AIS on Wed + Thu Breaks)',
+    tag: '★ Top Pick #1 (Safe)', topPick: 1, cats: ['top', 'top2', 'safe2d', 'work2d'], safe: true,
+    picks: { DL: '08', SAS: '05', AIS: '01', TIM: '07' },
+    summary: 'Your #1 Safe 2-day option: Wed AIS 01 + Thu with two 60-min meal breaks, max 3.0h nonstop, 11.5h campus span, and Mon/Tue/Wed daytime/Fri free for work.',
+    pros: [
+      'All classes currently open/safe (uses AIS 01 Wed 6–9 pm)',
+      'No 6+ hr marathon: max continuous block is 3.0h with zero 0-min transitions',
+      'Two symmetric 60-min breaks on Thursday (2–3 pm & 6–7 pm)',
+      'Mon, Tue, Wed (9–5 w/ 1h buffer), and Fri completely free for work'
+    ],
+    cons: [
+      'Back-to-back campus evenings (Wed 9:00 pm → Thu 12:00 pm = 15.0h recovery; Thu finishes 8:30 pm)',
+      'Single-section slots: lock Hub ladder first in Allocate+, then swap in Review & Adjust'
+    ]
+  },
+  {
+    id: 'C03', code: 'C03', title: 'C03 (S04 Tue Variant) — AIS on Tue + Thu Breaks',
+    tag: '★ Top Pick #2 (Tue AIS)', topPick: 2, cats: ['top', 'top2', 'cond', 'work2d'], safe: false,
+    picks: { DL: '08', SAS: '05', AIS: '02', TIM: '07' },
+    summary: 'Exact S04 variation with AI Studio moved to Tuesday (AIS 02, 6–9 pm): inserts a full campus-free Wednesday recovery day (+24h turnaround) and 100% online/campus day separation.',
+    pros: [
+      'Zero consecutive campus days: Tue + Thu with Wednesday completely off campus!',
+      '100% separation between online lectures (Mon/Wed/Fri) and campus days (Tue/Thu)',
+      '39.0h recovery between Tue 9 pm AIS and Thu 12 pm TIM (+24h more than S04)',
+      'Same clean Thursday pacing as S04 (two 60-min breaks, max 3.0h nonstop) + Mon/Tue 9–5/Wed/Fri free'
+    ],
+    cons: [
+      'Requires greyed-out AIS 02 (Tue 6–9 pm) to unlock or waitlist — check status in Allocate+',
+      '6.5h of classes on Thursday finishing at 8:30 pm'
+    ]
+  },
+
+  // Remaining 11 Safe 2-Day (Wed + Thu)
+  {
+    id: 'S01', code: 'S01', title: 'S01 (Plan A) — Most Compact 2-Day & 4.5-Day Workweek',
+    tag: 'Min Span (9.5h)', cats: ['top', 'safe2d', 'work2d'], safe: true,
+    picks: { DL: '08', SAS: '02', AIS: '01', TIM: '10' },
+    summary: 'Exact 9.5h theoretical minimum span (zero campus dead time), 142h off campus, and 4.5 workdays free — via a 6.5h nonstop Thu.',
+    pros: [
+      '100% campus utilization (9.5h class = 9.5h span, zero breaks)',
+      'Maximum 142.0h (5d 22h) continuous stretch off campus (Thu 8 pm → Wed 6 pm)',
+      '4.5 workdays free: Mon, Tue, Wed, Fri + Thu morning until 12:30 pm'
+    ],
+    cons: [
+      'Brutal 6.5h nonstop Thursday marathon (1:30–8:00 pm) with two 0-min room changes',
+      'Fragile Allocate+ preference #1 (29.9% clash risk if ranked first)'
+    ]
+  },
+  {
+    id: 'S02', code: 'S02', title: 'S02 (Runner-Up) — #1 Allocate+ Resilient & Off-Peak',
+    tag: '79.4% Survival', cats: ['top', 'safe2d', 'work2d'], safe: true,
+    picks: { DL: '07/10', SAS: '03', AIS: '01', TIM: '10' },
+    summary: 'Most resilient 2-day option (2x DL capacity, 3/3 local swaps) with 0/4 peak commute trips and Thu free until 4 pm.',
+    pros: [
+      '#1 Allocate+ survival (79.4%) using double-capacity DL 07/10 + hub SAS 03',
+      '0/4 peak-hour commute trips and 19.0h Wed 9 pm → Thu 4 pm sleep recovery',
+      'Only 30m internal gap (10.0h raw span)'
+    ],
+    cons: [
+      'Wed 30m lecture squeeze: online DL lec ends 2:30 pm → lab starts 3:00 pm (8.0h Wed on campus)',
+      '6.0h nonstop Wed evening marathon (3:00–9:00 pm, zero dinner break)'
+    ]
+  },
+  {
+    id: 'S05', code: 'S05', title: 'S05 — Only Safe 2-Day Finishing Thu by 5:30 pm',
+    tag: 'Free Thu Night', cats: ['top', 'safe2d', 'work2d'], safe: true,
+    picks: { DL: '07/10', SAS: '03', AIS: '01', TIM: '07' },
+    summary: 'Only Safe 2-day schedule with just 1 late night all week — leaves Thursday evening free before Friday work.',
+    pros: [
+      'Home by 5:30 pm Thursday (great rest before a full Friday workday)',
+      '#2 most resilient Allocate+ setup (3/3 local 2-day swaps, 2x DL capacity)'
+    ],
+    cons: [
+      'Wed 30m online lecture squeeze + 6.0h nonstop Wed evening (3–9 pm)',
+      '120-min midday gap on Thursday (2:00–4:00 pm)'
+    ]
+  },
+  {
+    id: 'S03', code: 'S03', title: 'S03 — Compact No-Squeeze w/ 90-Min Lunch',
+    tag: '11.0h Span', cats: ['safe2d'], safe: true,
+    picks: { DL: '08', SAS: '01', AIS: '01', TIM: '10' },
+    summary: 'Adds a 90-min Thursday lunch break to Plan A while keeping an 8:00 pm Thu finish and no Wed lecture squeeze.',
+    pros: [
+      '90-min lunch/study break before DL 08; finishes Thursday at 8:00 pm',
+      'No Wed lecture squeeze + 4 full 9–5 workdays free'
+    ],
+    cons: [
+      'Still has a 5.0h nonstop Thursday evening run (DL 08 3–6p → TIM 10 6–8p)'
+    ]
+  },
+  {
+    id: 'S07', code: 'S07', title: 'S07 — Zero Back-to-Back 8:00 pm Finish (No DL 08)',
+    tag: 'No DL 08 Alt', cats: ['safe2d'], safe: true,
+    picks: { DL: '13', SAS: '03', AIS: '01', TIM: '10' },
+    summary: 'Zero back-to-back transitions, finishes Thu at 8:00 pm, and avoids single-section DL 08.',
+    pros: [
+      'Max 3.0h nonstop + zero back-to-back transitions + no Wed squeeze',
+      '4 full 9–5 workdays free; finishes Thu at 8:00 pm'
+    ],
+    cons: [
+      '14.0h Wed 9 pm → Thu 11 am overnight turnaround',
+      '120-min afternoon gap (2–4 pm) + 30m dinner gap'
+    ]
+  },
+  {
+    id: 'S06', code: 'S06', title: 'S06 — Zero Back-to-Back Backup (2x DL Capacity)',
+    tag: '2x DL Backup', cats: ['safe2d'], safe: true,
+    picks: { DL: '01/09', SAS: '03', AIS: '01', TIM: '07' },
+    summary: 'Backup for S04 using double-capacity DL 01/09 (Thu 6–9 pm), with zero back-to-back classes.',
+    pros: [
+      'Double-capacity DL slot (01/09) + zero back-to-back transitions',
+      '4 full 9–5 workdays free + no Wed lecture squeeze'
+    ],
+    cons: [
+      'Two consecutive 9:00 pm nights (Wed & Thu) + 120-min Thu midday gap'
+    ]
+  },
+  {
+    id: 'S08', code: 'S08', title: 'S08 — 0/4 Sydney Opal Peak-Fare 2-Day',
+    tag: '0/4 Opal Peak', cats: ['safe2d'], safe: true,
+    picks: { DL: '07/10', SAS: '02', AIS: '01', TIM: '10' },
+    summary: 'Every trip avoids Sydney Opal peak-fare windows (6:30–10 am & 3–7 pm), at the cost of a 3-hr Thu gap.',
+    pros: [
+      '0/4 peak commute legs and 0/4 Opal peak-fare trips',
+      '2x DL capacity + 16.5h Wed→Thu turnaround'
+    ],
+    cons: [
+      '180-min (3-hour) Thursday dead gap (3:00–6:00 pm)',
+      'Wed 30m lecture squeeze + 6.0h Wed marathon'
+    ]
+  },
+  {
+    id: 'S09', code: 'S09', title: 'S09 — Early-Start Thu Split A (Dominated)',
+    tag: 'Dominated', cats: ['safe2d'], safe: true,
+    picks: { DL: '04', SAS: '02', AIS: '01', TIM: '10' },
+    summary: '10:00 am Thu start yields a tight 13h overnight turnaround plus a 3-hr afternoon gap.',
+    pros: ['Zero back-to-back classes; no Wed squeeze'],
+    cons: ['13.0h Wed 9 pm → Thu 10 am sleep crunch', '180-min Thu dead gap (3–6 pm)']
+  },
+  {
+    id: 'S10', code: 'S10', title: 'S10 — Early-Start Thu Split B (Dominated)',
+    tag: 'Dominated', cats: ['safe2d'], safe: true,
+    picks: { DL: '04', SAS: '03', AIS: '01', TIM: '10' },
+    summary: 'Same 10:00 am–8:00 pm Thu span as S09 with the 3-hr gap between 1:00 pm and 4:00 pm.',
+    pros: ['Zero back-to-back classes; uses hub SAS 03'],
+    cons: ['13.0h Wed 9 pm → Thu 10 am sleep crunch', '180-min Thu dead gap (1–4 pm)']
+  },
+  {
+    id: 'S11', code: 'S11', title: 'S11 — Long Thu Gap A (Dominated)',
+    tag: 'Dominated', cats: ['safe2d'], safe: true,
+    picks: { DL: '07/10', SAS: '01', AIS: '01', TIM: '10' },
+    summary: 'Creates a 4.5-hour Thursday dead gap on top of the Wed 6h marathon and squeeze.',
+    pros: ['2x DL capacity; finishes Thu at 8:00 pm'],
+    cons: ['270-min (4.5h) Thu dead gap (1:30–6:00 pm)', 'Wed 30m squeeze + 6h marathon']
+  },
+  {
+    id: 'S12', code: 'S12', title: 'S12 — Longest Thu Gap B (Dominated)',
+    tag: 'Dominated', cats: ['safe2d'], safe: true,
+    picks: { DL: '07/10', SAS: '05', AIS: '01', TIM: '07' },
+    summary: '5.0-hour Thursday dead gap (2:00–7:00 pm) plus Wed 6h marathon and squeeze.',
+    pros: ['2x DL capacity'],
+    cons: ['300-min (5.0h) Thu dead gap', 'Wed 30m squeeze + 6h marathon']
+  },
+
+  // 3-Day Comfort & 2-Whole-Workday Options (Safe)
+  {
+    id: '3D-1', code: '3D-1', title: '3D-1 — Plan B 1-Swap Upgrade (Mon & Fri Free)',
+    tag: '#1 Safe Comfort (89.5)', cats: ['top', 'work2d'], safe: true,
+    picks: { DL: '08', SAS: '02', AIS: '01', TIM: '08' },
+    summary: 'Swapping Plan B’s DL 04 → DL 08 fixes its 13h sleep crunch (+3.5h sleep), keeps Mon & Fri completely off campus, and shrinks span to 9.5h.',
+    pros: [
+      '#1 Safe comfort score (89.5/100); Mon & Fri 100% free for work',
+      'Done by 6:00 pm Thursday before Friday work; only 1 late night (Wed 9 pm)',
+      '16.5h Wed→Thu recovery (earliest start all week is 12:00 pm)'
+    ],
+    cons: [
+      '3 campus days instead of 2; one 0-min Thu transition (SAS 02 → DL 08, 4.5h straight)'
+    ]
+  },
+  {
+    id: '3D-2T', code: '3D-2T', title: '3D-2T — Zero-Rush Mon & Fri Work (Tue–Thu Uni)',
+    tag: 'Zero Rush · 87.0', cats: ['work2d'], safe: true,
+    picks: { DL: '08', SAS: '01', AIS: '01', TIM: '08' },
+    summary: 'Mon & Fri off campus for work with zero back-to-back classes and a 90-min Thu lunch + DL lab prep break.',
+    pros: [
+      'Mon & Fri completely free for work; done 6:00 pm Thu',
+      'Zero back-to-back transitions (max 3.0h continuous) + 15.0h Wed→Thu recovery'
+    ],
+    cons: [
+      '3 campus days; 90-min Thu break stretches Thu span to 6.0h (12–6 pm)'
+    ]
+  },
+  {
+    id: '3D-2M', code: '3D-2M', title: '3D-2M — Zero-Rush Tue & Fri Work (No 3-in-a-Row)',
+    tag: 'Tue+Fri Work', cats: ['top', 'work2d'], safe: true,
+    picks: { DL: '08', SAS: '01', AIS: '01', TIM: '02' },
+    summary: 'Ideal if you work Tue + Fri: Tuesday has zero classes AND zero online lectures, never 3 campus days in a row, done 6 pm Thu.',
+    pros: [
+      'Tuesday is 100% clear (no campus classes and no online lectures) + Friday off campus',
+      'Never 3 consecutive campus days; zero back-to-back transitions; 1 late night',
+      '≥120m online lecture buffers everywhere; done by 6:00 pm Thu'
+    ],
+    cons: [
+      '3 campus days; same-day Mon TIM tutorial (+2h after Mon lecture)'
+    ]
+  },
+  {
+    id: '3D-Hyb', code: '3D-Hyb', title: '3D-Hyb — Mon & Tue Work + Lightest Uni (Max 3.5h/d)',
+    tag: 'Mon+Tue Work', cats: ['top', 'work2d'], safe: true,
+    picks: { DL: '12', SAS: '03', AIS: '01', TIM: '10' },
+    summary: 'Mon & Tue completely free for back-to-back workdays; caps every uni day at ≤3.5h and finishes Friday at 1:00 pm (watch Fri SAS recorded).',
+    pros: [
+      'Mon & Tue 100% campus-free for work + Friday free from 1:00 pm',
+      'Lightest daily workload possible (max 3.5h/day, max 4.0h span, zero back-to-back)',
+      '+43.5h (~2 days) DL study digestion; watching Fri SAS recorded has zero lag penalty'
+    ],
+    cons: [
+      'Fri DL 12 ends 30 min before live Fri SAS lecture (watch recorded over weekend)',
+      '2 consecutive late nights (Wed 9 pm & Thu 8 pm)'
+    ]
+  },
+  {
+    id: '3D-LiveWork', code: '3D-Live', title: '3D-LiveWork — Strict Zero-Live-Lecture Tue & Thu 9–5',
+    tag: 'No Lec During Work', cats: ['work2d'], safe: true,
+    picks: { DL: '03', SAS: '05', AIS: '01', TIM: '09' },
+    summary: 'Only Safe pattern keeping two whole 9–5 workdays (Tue & Thu) free of BOTH campus classes and live online lectures.',
+    pros: [
+      'Tue completely empty + Thu 9–5 completely free (2-hr buffer before 7 pm SAS 05)',
+      'All 3 online lectures watched live without touching your Tue/Thu workdays',
+      '9.5h total campus span, zero gaps'
+    ],
+    cons: [
+      '3 campus evenings (Wed 9 pm, Thu 8:30 pm, Fri 9 pm); Thu 7 pm–Fri 4 pm finishes late'
+    ]
+  },
+  {
+    id: 'PlanB', code: 'Plan B', title: 'Plan B (Audit) — Original Plan B (13h Sleep Trap)',
+    tag: 'Audit · 13h Crunch', cats: ['work2d'], safe: true,
+    picks: { DL: '04', SAS: '02', AIS: '01', TIM: '08' },
+    summary: 'From your original notes: Mon & Fri off campus and early 3 pm Thu finish, but Wed 9 pm → Thu 10 am leaves only 13.0h door-to-door.',
+    pros: [
+      'Mon & Fri off campus; Thu finishes early at 3:00 pm with a 30-min lunch break',
+      'Zero back-to-back transitions and 210m Wed lecture buffer'
+    ],
+    cons: [
+      'SEVERE 13.0h Wed 9:00 pm → Thu 10:00 am turnaround before a 3h Deep Learning lab',
+      'Swap DL 04 → DL 08 (3D-1) to gain +3.5h sleep and +11.5 comfort points'
+    ]
+  },
+
+  // Full-Time 9-5 Work
+  {
+    id: 'FT-Safe', code: 'FT-Safe', title: 'FT-Safe — Full-Time 9–5 Job (All Starts ≥ 6:00 pm)',
+    tag: '5 Full 9–5 Days', cats: ['top', 'fulltime'], safe: true,
+    picks: { DL: '03', SAS: '05', AIS: '01', TIM: '03' },
+    summary: 'The ONLY Safe schedule leaving all 5 Mon–Fri 9–5 workdays completely free with a full 1-hour evening commute buffer.',
+    pros: [
+      'All 5 full 9–5 business days completely free of campus classes (≥6:00 pm starts)',
+      'Zero gaps, zero back-to-back transitions, zero live-lecture clashes'
+    ],
+    cons: [
+      'Requires 4 campus evenings/week (proven minimum for ≥5:30 pm starts)',
+      'Uses Friday evening (DL 03 6–9 pm); Wed & Fri lectures watched recorded'
+    ]
+  },
+  {
+    id: 'FT-Flex', code: 'FT-Flex', title: 'FT-Flex — Full-Time w/ 1 Early Thu Finish (3 Days)',
+    tag: '4.8 Days · Fri Free', cats: ['top', 'fulltime'], safe: true,
+    picks: { DL: '01/09', SAS: '03', AIS: '01', TIM: '03' },
+    summary: 'Finishing work early just once (Thu ~3:15 pm) drops campus days from 4 → 3 and gives back Friday night.',
+    pros: [
+      'Mon, Tue, Wed, Fri 9–5 completely free (≥6 pm starts) + Thu until ~3:15 pm',
+      'Saves 1 full commute/week and keeps Friday evening free (93h Thu 9p → Mon 6p)',
+      'Double-capacity DL 01/09 + 30-min dinner gap on Thu'
+    ],
+    cons: [
+      'Requires leaving work ~3:15 pm on Thursday; 3 late nights (Mon/Wed/Thu)'
+    ]
+  },
+
+  // Conditional (If AIS 02 Tue 6-9 pm unlocks — note C03 is pinned at top!)
+  {
+    id: 'C01', code: 'C01', title: 'C01 — Compact 9.5h Tue+Thu Mirror (If AIS 02 Unlocks)',
+    tag: 'Rested Plan A', cats: ['cond'], safe: false,
+    picks: { DL: '08', SAS: '02', AIS: '02', TIM: '10' },
+    summary: 'Strictly dominates Plan A: identical 9.5h minimum span, but enters Thursday rested after a campus-free Wednesday.',
+    pros: [
+      '9.5h theoretical minimum campus span + 100% online/campus day separation',
+      '40.5h recovery between Tue 9 pm AIS and Thu 1:30 pm SAS; 4.5 workdays free'
+    ],
+    cons: [
+      'Requires AIS 02 unlock; still has a 6.5h nonstop Thursday marathon'
+    ]
+  },
+  {
+    id: 'C10', code: 'C10', title: 'C10 — Most Comfortable 2-Day (If AIS 02 Unlocks)',
+    tag: '76.0 Comfort · Thu 3p', cats: ['cond', 'work2d'], safe: false,
+    picks: { DL: '04', SAS: '02', AIS: '02', TIM: '08' },
+    summary: 'Highest comfort score among all 2-day schedules: finishes Thursday at 3:00 pm with only 1 late night and Mon/Wed/Fri free for work.',
+    pros: [
+      'Only 1 late night all week; Thursday finishes at 3:00 pm (37.0h Tue→Thu recovery)',
+      'Mon, Wed, Fri completely off campus for work; avoids Thu TIM bottleneck'
+    ],
+    cons: [
+      'Requires AIS 02 unlock; forces a 4-hour (240m) gap on Tuesday (2–6 pm)'
+    ]
+  },
+  {
+    id: 'C-3D', code: 'C-3D', title: 'C-3D — Zero-Penalty 3-Day Perfection (100/100)',
+    tag: '100/100 Comfort', cats: ['top', 'cond'], safe: false,
+    picks: { DL: '04', SAS: '02', AIS: '02', TIM: '02' },
+    summary: 'Scores 100/100 across all 7 wellbeing criteria: Wed & Fri off campus, Thu done at 3 pm, 24h+ turnarounds, 30m lunch break.',
+    pros: [
+      'Zero deductions across all 7 comfort & sleep criteria (24h Mon→Tue, 37h Tue→Thu)',
+      'Wednesday & Friday off campus; Thu finishes at 3:00 pm; ≥120m online buffers'
+    ],
+    cons: [
+      '3 campus days (Mon, Tue, Thu); requires greyed-out AIS 02 to unlock'
+    ]
+  }
+];
+
+const state = {
+  view: 'focus',
+  cat: 'top',
+  selectedId: 'S04',
+  showLectures: true,
+  highlightWorkdays: true
+};
+
+function fmtTime(mins) {
+  const h24 = Math.floor(mins / 60);
+  const m = mins % 60;
+  const ampm = h24 >= 12 ? 'pm' : 'am';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+}
+
+function fmtShort(mins) {
+  const h24 = Math.floor(mins / 60);
+  const m = mins % 60;
+  const ampm = h24 >= 12 ? 'p' : 'a';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return m === 0 ? `${h12}${ampm}` : `${h12}:${String(m).padStart(2, '0')}${ampm}`;
+}
+
+function computeMetrics(sched) {
+  const byDay = {};
+  DAYS.forEach(d => { byDay[d] = []; });
+
+  ['DL', 'SAS', 'AIS', 'TIM'].forEach(subj => {
+    const cid = sched.picks[subj];
+    const slot = SLOTS[subj][cid];
+    byDay[slot.day].push({ subj, cid, ...slot });
+  });
+
+  const campusDays = [];
+  const freeWorkdays = [];
+  let totalSpanMin = 0;
+  let totalGapMin = 0;
+  let maxRunMin = 0;
+  let zeroTrans = 0;
+  const gapsDetail = [];
+
+  DAYS.forEach(d => {
+    const evs = byDay[d].sort((a, b) => a.start - b.start);
+    const hasDaytimeCampus = evs.some(e => e.start < WORK_END && e.end > WORK_START);
+    if (!hasDaytimeCampus) freeWorkdays.push(d);
+
+    if (evs.length === 0) return;
+    campusDays.push(d);
+    totalSpanMin += evs[evs.length - 1].end - evs[0].start;
+
+    let curRun = evs[0].end - evs[0].start;
+    for (let i = 1; i < evs.length; i++) {
+      const gap = evs[i].start - evs[i - 1].end;
+      totalGapMin += gap;
+      gapsDetail.push({ day: d, start: evs[i - 1].end, end: evs[i].start, mins: gap });
+      if (gap === 0) {
+        zeroTrans++;
+        curRun += evs[i].end - evs[i].start;
+      } else {
+        if (curRun > maxRunMin) maxRunMin = curRun;
+        curRun = evs[i].end - evs[i].start;
+      }
+    }
+    if (curRun > maxRunMin) maxRunMin = curRun;
+  });
+
+  let minTurnaroundH = null;
+  for (let i = 0; i < DAYS.length - 1; i++) {
+    const d1 = byDay[DAYS[i]];
+    const d2 = byDay[DAYS[i + 1]];
+    if (d1.length && d2.length) {
+      const tH = (1440 - d1[d1.length - 1].end + d2[0].start) / 60;
+      if (minTurnaroundH === null || tH < minTurnaroundH) minTurnaroundH = tH;
+    }
+  }
+
+  let minLecBuf = null;
+  let wedSqueeze = false;
+  LECTURES.forEach(lec => {
+    byDay[lec.day].forEach(ev => {
+      const buf = ev.start >= lec.end ? ev.start - lec.end : lec.start - ev.end;
+      if (minLecBuf === null || buf < minLecBuf) minLecBuf = buf;
+      if (lec.day === 'Wed' && buf < 60) wedSqueeze = true;
+    });
+  });
+
+  const rawSpanH = totalSpanMin / 60;
+  const effSpanH = wedSqueeze ? rawSpanH + 2.0 : rawSpanH;
+
+  return {
+    byDay,
+    campusDays,
+    freeWorkdays,
+    daysCount: campusDays.length,
+    rawSpanH,
+    effSpanH,
+    totalGapMin,
+    maxRunH: maxRunMin / 60,
+    zeroTrans,
+    gapsDetail,
+    minTurnaroundH,
+    minLecBuf,
+    wedSqueeze
+  };
+}
+
+function getFilteredSchedules() {
+  if (state.cat === 'all') return SCHEDULES;
+  return SCHEDULES.filter(s => s.cats.includes(state.cat));
+}
+
+function renderSidebar() {
+  const list = document.getElementById('schedule-list');
+  const items = getFilteredSchedules();
+  if (!items.some(s => s.id === state.selectedId) && items.length) {
+    state.selectedId = items[0].id;
+  }
+
+  list.innerHTML = items.map(s => {
+    const m = computeMetrics(s);
+    const isSel = s.id === state.selectedId;
+    return `
+      <button type="button" class="sched-item ${s.topPick ? 'is-top-pick' : ''}" data-id="${s.id}" data-selected="${isSel}">
+        <div class="sched-item-top">
+          <span class="sched-item-title">${s.title}</span>
+          <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
+        </div>
+        <div class="sched-item-meta">
+          <span><strong>${m.daysCount}d</strong> (${m.campusDays.join('+')})</span>
+          <span><strong>${m.freeWorkdays.length}</strong> free 9–5d</span>
+          <span>Span ${m.rawSpanH.toFixed(1)}h${m.wedSqueeze ? ` (${m.effSpanH.toFixed(1)}h eff)` : ''}</span>
+        </div>
+        <div class="sched-item-foot">
+          <span class="badge ${s.topPick ? 'badge-star' : 'badge-info'}">${s.tag}</span>
+          <span class="sched-item-codes">DL ${s.picks.DL} · SAS ${s.picks.SAS} · TIM ${s.picks.TIM}</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  list.querySelectorAll('.sched-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.selectedId = btn.dataset.id;
+      renderFocusView();
+    });
+  });
+}
+
+function renderFocusView() {
+  renderSidebar();
+  const s = SCHEDULES.find(x => x.id === state.selectedId) || SCHEDULES[0];
+  const m = computeMetrics(s);
+
+  // Detail header & metrics
+  const warnBadges = [];
+  if (m.wedSqueeze) warnBadges.push('<span class="badge badge-warn">Wed 30m online→campus squeeze</span>');
+  if (m.maxRunH >= 6.0) warnBadges.push(`<span class="badge badge-warn">${m.maxRunH.toFixed(1)}h nonstop marathon</span>`);
+  if (m.minTurnaroundH !== null && m.minTurnaroundH <= 13.5) warnBadges.push(`<span class="badge badge-warn">${m.minTurnaroundH.toFixed(1)}h tight sleep turnaround</span>`);
+  if (!s.safe) warnBadges.push('<span class="badge badge-cond">Requires greyed-out AIS 02 unlock</span>');
+
+  const detailEl = document.getElementById('detail-header');
+  detailEl.classList.toggle('is-top-pick', Boolean(s.topPick));
+  detailEl.innerHTML = `
+    <div class="detail-title-row">
+      <h2>${s.title}</h2>
+      <div class="detail-badges">
+        <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe (Available)' : 'Conditional (AIS 02)'}</span>
+        <span class="badge ${s.topPick ? 'badge-star' : 'badge-info'}">${s.tag}</span>
+        ${warnBadges.join('')}
+      </div>
+    </div>
+    <p class="subtitle">${s.summary}</p>
+    <div class="class-chips">
+      <span class="class-chip chip-DL">DL ${s.picks.DL}: ${SLOTS.DL[s.picks.DL].day} ${fmtTime(SLOTS.DL[s.picks.DL].start)}–${fmtTime(SLOTS.DL[s.picks.DL].end)}</span>
+      <span class="class-chip chip-SAS">SAS ${s.picks.SAS}: ${SLOTS.SAS[s.picks.SAS].day} ${fmtTime(SLOTS.SAS[s.picks.SAS].start)}–${fmtTime(SLOTS.SAS[s.picks.SAS].end)}</span>
+      <span class="class-chip chip-AIS">AIS ${s.picks.AIS}: ${SLOTS.AIS[s.picks.AIS].day} ${fmtTime(SLOTS.AIS[s.picks.AIS].start)}–${fmtTime(SLOTS.AIS[s.picks.AIS].end)}</span>
+      <span class="class-chip chip-TIM">TIM ${s.picks.TIM}: ${SLOTS.TIM[s.picks.TIM].day} ${fmtTime(SLOTS.TIM[s.picks.TIM].start)}–${fmtTime(SLOTS.TIM[s.picks.TIM].end)}</span>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="metric-lbl">Campus Days</div>
+        <div class="metric-val">${m.daysCount} <span class="metric-sub">${m.campusDays.join('+')}</span></div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-lbl">Free 9–5 Workdays</div>
+        <div class="metric-val">${m.freeWorkdays.length} <span class="metric-sub">${m.freeWorkdays.join(', ')}</span></div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-lbl">Raw (Eff.) Span</div>
+        <div class="metric-val">${m.rawSpanH.toFixed(1)}h${m.wedSqueeze ? ` <span class="metric-sub">(${m.effSpanH.toFixed(1)}h)</span>` : ''}</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-lbl">Max Nonstop</div>
+        <div class="metric-val">${m.maxRunH.toFixed(1)}h <span class="metric-sub">(${m.zeroTrans}×0m)</span></div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-lbl">Min Recovery</div>
+        <div class="metric-val">${m.minTurnaroundH === null ? '37h+' : m.minTurnaroundH.toFixed(1) + 'h'}</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-lbl">Online Buffer</div>
+        <div class="metric-val">${m.minLecBuf === null ? 'Diff days' : m.minLecBuf + 'm'}</div>
+      </div>
+    </div>
+  `;
+
+  // Proportional Focus Calendar (9:00 am – 9:30 pm = 750 mins, 40px/hr = 500px tall)
+  const PX_PER_HR = 40;
+  const BODY_H = (TOTAL_MINS / 60) * PX_PER_HR;
+  const minToPx = min => ((min - START_MIN) / 60) * PX_PER_HR;
+
+  let hourLabels = '';
+  for (let h = 9; h <= 21; h++) {
+    const lbl = h === 12 ? '12 pm' : h > 12 ? `${h - 12} pm` : `${h} am`;
+    hourLabels += `<div class="cal-hour-label" style="top:${minToPx(h * 60)}px">${lbl}</div>`;
+  }
+
+  let hourLines = '';
+  for (let mVal = START_MIN; mVal <= 1260; mVal += 30) {
+    const isHalf = mVal % 60 !== 0;
+    hourLines += `<div class="cal-hour-line ${isHalf ? 'is-half' : ''}" style="top:${minToPx(mVal)}px"></div>`;
+  }
+
+  const dayCols = DAYS.map(day => {
+    const evs = m.byDay[day];
+    const hasCampus = evs.length > 0;
+    const isFree9to5 = m.freeWorkdays.includes(day);
+    const dayHrs = evs.reduce((acc, e) => acc + (e.end - e.start), 0) / 60;
+
+    const workBand = (state.highlightWorkdays && isFree9to5)
+      ? `<div class="workday-band" style="top:${minToPx(WORK_START)}px; height:${minToPx(WORK_END) - minToPx(WORK_START)}px"><span class="workday-band-tag">Free 9–5</span></div>`
+      : '';
+
+    const lecs = state.showLectures
+      ? LECTURES.filter(l => l.day === day).map(l => {
+          const top = minToPx(l.start);
+          const height = Math.max(minToPx(l.end) - top - 2, 24);
+          return `
+            <div class="event-block event-lec" style="top:${top}px; height:${height}px">
+              <div class="event-title">${l.label}</div>
+              <div class="event-time">${fmtTime(l.start)}–${fmtTime(l.end)}</div>
+            </div>
+          `;
+        }).join('')
+      : '';
+
+    const classBlocks = evs.map(ev => {
+      const top = minToPx(ev.start);
+      const height = Math.max(minToPx(ev.end) - top - 2, 28);
+      return `
+        <div class="event-block event-class event-${ev.subj}" style="top:${top}px; height:${height}px">
+          <div class="event-title">${ev.subj} ${ev.cid}</div>
+          <div class="event-time">${fmtTime(ev.start)}–${fmtTime(ev.end)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const gapPills = m.gapsDetail.filter(g => g.day === day).map(g => {
+      if (g.mins === 0) {
+        return `<div class="gap-pill gap-zero" style="top:${minToPx(g.start)}px">0m back-to-back</div>`;
+      }
+      const mid = (g.start + g.end) / 2;
+      const cls = g.mins <= 60 ? 'gap-good' : 'gap-long';
+      return `<div class="gap-pill ${cls}" style="top:${minToPx(mid)}px">${g.mins}m break</div>`;
+    }).join('');
+
+    const headerPill = (state.highlightWorkdays && isFree9to5 && !hasCampus)
+      ? '<span class="badge badge-work">Free 9–5</span>'
+      : `<span class="cal-day-sub ${hasCampus ? 'is-campus' : ''}">${hasCampus ? `${dayHrs}h campus` : 'Off campus'}</span>`;
+
+    return `
+      <div class="cal-day-col">
+        <div class="cal-day-head ${hasCampus ? '' : 'is-off'}">
+          <span class="cal-day-name">${day}</span>
+          ${headerPill}
+        </div>
+        <div class="cal-day-body" style="height:${BODY_H}px">
+          ${hourLines}
+          ${workBand}
+          ${lecs}
+          ${classBlocks}
+          ${gapPills}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('focus-calendar').innerHTML = `
+    <div class="cal-grid">
+      <div class="cal-time-col">
+        <div class="cal-corner"></div>
+        <div class="cal-time-body" style="height:${BODY_H}px">${hourLabels}</div>
+      </div>
+      ${dayCols}
+    </div>
+  `;
+
+  document.getElementById('pros-cons-box').innerHTML = `
+    <div>
+      <h3 class="pros-heading">Why choose ${s.code}</h3>
+      <ul class="bullet-list">${s.pros.map(p => `<li>${p}</li>`).join('')}</ul>
+    </div>
+    <div>
+      <h3 class="cons-heading">Watch-outs</h3>
+      <ul class="bullet-list">${s.cons.map(c => `<li>${c}</li>`).join('')}</ul>
+    </div>
+  `;
+}
+
+function renderCompareView() {
+  const items = getFilteredSchedules();
+  const grid = document.getElementById('compare-grid');
+  const MINI_PX_HR = 14; // 12.5 hrs * 14 = 175px tall
+  const MINI_H = (TOTAL_MINS / 60) * MINI_PX_HR;
+  const miniPx = min => ((min - START_MIN) / 60) * MINI_PX_HR;
+
+  let miniLabels = '';
+  [9, 12, 15, 18, 21].forEach(h => {
+    const lbl = h === 12 ? '12p' : h > 12 ? `${h - 12}p` : `${h}a`;
+    miniLabels += `<div class="mini-time-lbl" style="top:${miniPx(h * 60)}px">${lbl}</div>`;
+  });
+
+  let miniLines = '';
+  [540, 720, 900, 1080, 1260].forEach(mv => {
+    miniLines += `<div class="cal-hour-line" style="top:${miniPx(mv)}px"></div>`;
+  });
+
+  grid.innerHTML = items.map(s => {
+    const m = computeMetrics(s);
+    const cols = DAYS.map(day => {
+      const evs = m.byDay[day];
+      const isWork = state.highlightWorkdays && m.freeWorkdays.includes(day);
+
+      const workBand = isWork
+        ? `<div class="workday-band" style="top:${miniPx(WORK_START)}px; height:${miniPx(WORK_END) - miniPx(WORK_START)}px"></div>`
+        : '';
+
+      const lecs = state.showLectures
+        ? LECTURES.filter(l => l.day === day).map(l => {
+            const t = miniPx(l.start);
+            const h = Math.max(miniPx(l.end) - t - 1, 10);
+            return `<div class="mini-block event-lec" style="top:${t}px; height:${h}px; z-index:2">${l.subj}</div>`;
+          }).join('')
+        : '';
+
+      const blocks = evs.map(ev => {
+        const t = miniPx(ev.start);
+        const h = Math.max(miniPx(ev.end) - t - 1, 14);
+        return `<div class="mini-block event-${ev.subj}" style="top:${t}px; height:${h}px; z-index:3">${ev.subj} ${ev.cid} (${fmtShort(ev.start)})</div>`;
+      }).join('');
+
+      return `
+        <div class="mini-day-col">
+          <div class="mini-day-head ${isWork ? 'is-work' : ''}">${day}</div>
+          <div class="mini-day-body" style="height:${MINI_H}px">
+            ${miniLines}
+            ${workBand}
+            ${lecs}
+            ${blocks}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <article class="mini-card ${s.topPick ? 'is-top-pick' : ''}" data-id="${s.id}" tabindex="0" role="button" aria-label="Open ${s.title} in Focus View">
+        <div class="mini-head">
+          <div class="mini-title">${s.title}</div>
+          <div class="detail-badges">
+            ${s.topPick ? `<span class="badge badge-star">${s.tag}</span>` : ''}
+            <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
+          </div>
+        </div>
+        <div class="mini-stats">
+          <span><strong>${m.daysCount}d</strong> (${m.campusDays.join('+')})</span>
+          <span><strong>${m.freeWorkdays.length}</strong> free 9–5d (${m.freeWorkdays.join(', ')})</span>
+          <span>Span <strong>${m.rawSpanH.toFixed(1)}h</strong>${m.wedSqueeze ? ` (${m.effSpanH.toFixed(1)}h eff)` : ''}</span>
+          <span>Max run <strong>${m.maxRunH.toFixed(1)}h</strong></span>
+        </div>
+        <div class="mini-week">
+          <div class="mini-time-col">
+            <div class="mini-day-head"></div>
+            <div class="cal-time-body" style="height:${MINI_H}px">${miniLabels}</div>
+          </div>
+          ${cols}
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.mini-card').forEach(card => {
+    const openFocus = () => {
+      state.selectedId = card.dataset.id;
+      setView('focus');
+    };
+    card.addEventListener('click', openFocus);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openFocus();
+      }
+    });
+  });
+}
+
+function setView(view) {
+  state.view = view;
+  document.querySelectorAll('.view-btn').forEach(btn => {
+    btn.setAttribute('aria-selected', String(btn.dataset.view === view));
+  });
+  document.getElementById('focus-view').classList.toggle('hidden', view !== 'focus');
+  document.getElementById('compare-view').classList.toggle('hidden', view !== 'compare');
+  render();
+}
+
+function render() {
+  if (state.view === 'focus') renderFocusView();
+  else renderCompareView();
+}
+
+// Event bindings
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => setView(btn.dataset.view));
+});
+
+document.querySelectorAll('.pill-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.cat = btn.dataset.cat;
+    document.querySelectorAll('.pill-btn').forEach(p => {
+      p.dataset.active = String(p.dataset.cat === state.cat);
+    });
+    render();
+  });
+});
+
+document.getElementById('toggle-lectures').addEventListener('change', e => {
+  state.showLectures = e.target.checked;
+  render();
+});
+
+document.getElementById('toggle-workdays').addEventListener('change', e => {
+  state.highlightWorkdays = e.target.checked;
+  render();
+});
+
+render();
