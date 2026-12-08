@@ -7,7 +7,7 @@ Interactive light-mode weekly timetable explorer for **UTS Autumn 2027** subject
 - **42174** Artificial Intelligence Studio (`AIS`)
 - **49016** Technology and Innovation Management (`TIM`)
 
-All 24 included schedules were verified exhaustively across all 1,100 time-slot combinations (1,430 class-section combinations) with zero on-campus or live-lecture overlaps.
+All 29 included schedules were verified exhaustively across all 1,100 time-slot combinations (1,430 class-section combinations) with zero on-campus or live-lecture overlaps.
 
 ## Run Locally
 
@@ -34,6 +34,15 @@ Because `index.html` sits at the repository root, you can also enable **GitHub P
    - **Thu:** `TIM 07` (12:00–2:00 pm) → 60m break → `DL 08` (3:00–6:00 pm) → 60m break → `SAS 05` (7:00–8:30 pm)
    - **Why:** Same Thursday breaks as `S04`, adds a campus-free Wednesday recovery day (+24h turnaround), and keeps all online lectures (Mon/Wed/Fri) on non-campus days.
 
+## AW Backup Plans (If `TIM 07`, `DL 08`, or `SAS 05` Fills)
+
+| If This Fills | Best Safe Backup (Wed + Thu) | Best Tue AIS Backup (If `AIS 02` Opens) |
+|---|---|---|
+| **`TIM 07`** (Thu 12–2) | **`S03`** (`SAS 01` + `DL 08` + `TIM 10`) or **`3D-3`** (3-day: Tue `TIM 08` + untouched Thu) | **`C07`** (Tue `TIM 08` + `AIS 02`; untouched Thu `DL 08` + `SAS 05`) |
+| **`DL 08`** (Thu 3–6) | **`S06`** (`TIM 07` + `SAS 03` + `DL 01/09`, 2x DL) or **`S05`** (Thu done 5:30 pm) | **`C06`** (Tue `AIS 02`; Thu `TIM 07` + `SAS 03` + `DL 01/09`) |
+| **`SAS 05`** (Thu 7–8:30) | **`S06`** (keeps `TIM 07`) or **`S03` / `S01`** (keeps `DL 08`) | **`C08`** (Tue `TIM 08` + `AIS 02`; Thu `SAS 01` + `DL 08`, done 6 pm) |
+| **ALL THREE** (`TIM 07`, `DL 08`, `SAS 05`) | **`S07`** (`DL 13` + `SAS 03` + `TIM 10`, zero back-to-back) or **`S02`** (79.4% survival) | **`C04`** (Tue `AIS 02` twin of `S07`) or **`C10`** (Tue `TIM 08` + `AIS 02`; Thu `DL 04` + `SAS 02`, done 3 pm) |
+
 ## Allocate+ Preference Ladder (Maximize 2-Day Survival)
 
 | Subject | 1st Pref | 2nd Pref | 3rd Pref | 4th (Optional) |
@@ -49,5 +58,5 @@ Lock in 2 campus days using this hub ladder first (79.4%–84.7% 2-day survival 
 
 - `index.html` — Page layout, filter pills, Focus View, and Compare All Weeks view
 - `styles.css` — Light-mode theme, proportional weekly grid, and top-pick highlight styles
-- `app.js` — Verified slot definitions, 24 clash-free schedules, and dynamic schedule rendering
+- `app.js` — Verified slot definitions, 29 clash-free schedules, and dynamic schedule rendering
 - `Autumn-2027-Timetable-Options.md` — Source timetable data and notes

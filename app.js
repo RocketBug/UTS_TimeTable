@@ -87,10 +87,52 @@ const SCHEDULES = [
     ]
   },
 
-  // Remaining 11 Safe 2-Day (Wed + Thu)
+  // Remaining 11 Safe 2-Day (Wed + Thu) — AW Backups first!
+  {
+    id: 'S03', code: 'S03', title: 'S03 — AW Backup (If TIM 07 or SAS 05 Full)',
+    tag: 'Backup: If TIM 07/SAS 05 Full', awBackup: true, cats: ['top', 'backups', 'safe2d', 'work2d'], safe: true,
+    picks: { DL: '08', SAS: '01', AIS: '01', TIM: '10' },
+    summary: 'Best Safe 2-day pivot if TIM 07 or SAS 05 fills: keeps DL 08, adds a 90-min Thu lunch break, finishes 8:00 pm Thu, and keeps Mon/Tue/Wed 9–5/Fri free.',
+    pros: [
+      'Keeps DL 08 intact; 90-min lunch/study break (1:30–3:00 pm) before DL 08',
+      'Finishes Thursday at 8:00 pm (30m earlier than S04) with no Wed lecture squeeze',
+      '4 full 9–5 workdays free (Mon, Tue, Wed w/ 1h buffer, Fri)'
+    ],
+    cons: [
+      'Has a 5.0h back-to-back Thu evening run (DL 08 3–6 pm → TIM 10 6–8 pm)'
+    ]
+  },
+  {
+    id: 'S06', code: 'S06', title: 'S06 — AW Backup (If DL 08 or SAS 05 Full · 2x DL)',
+    tag: 'Backup: If DL 08/SAS 05 Full', awBackup: true, cats: ['top', 'backups', 'safe2d', 'work2d'], safe: true,
+    picks: { DL: '01/09', SAS: '03', AIS: '01', TIM: '07' },
+    summary: 'Best zero-marathon Safe pivot if DL 08 or SAS 05 fills: keeps TIM 07 and uses double-capacity DL 01/09 (Thu 6–9 pm).',
+    pros: [
+      'Double-capacity DL slot (01 & 09) + zero back-to-back transitions (max 3.0h nonstop)',
+      'Keeps TIM 07 untouched, no Wed lecture squeeze, 4 full 9–5 workdays free',
+      '2h Thu midday break (2–4 pm) works for a short City Campus shift or study'
+    ],
+    cons: [
+      'Two consecutive 9:00 pm finishes (Wed & Thu)'
+    ]
+  },
+  {
+    id: 'S07', code: 'S07', title: 'S07 — AW Worst-Case Backup (If ALL 3 Thu Slots Full)',
+    tag: 'Backup: Worst Case (All 3 Full)', awBackup: true, cats: ['top', 'backups', 'safe2d', 'work2d'], safe: true,
+    picks: { DL: '13', SAS: '03', AIS: '01', TIM: '10' },
+    summary: 'Zero overlap with TIM 07, DL 08, or SAS 05 — closest zero-marathon twin to S04 on 2 Safe days, finishing Thu at 8:00 pm.',
+    pros: [
+      'Uses ZERO of TIM 07, DL 08, or SAS 05 — survives all three filling at once',
+      'Zero back-to-back runs (max 3.0h nonstop), no Wed lecture squeeze, finishes 8:00 pm Thu',
+      '4 full 9–5 workdays free (Mon, Tue, Wed, Fri) + 2h Thu midday break (2–4 pm)'
+    ],
+    cons: [
+      '14.0h Wed 9 pm → Thu 11 am overnight turnaround is slightly tighter than S04 (15.0h)'
+    ]
+  },
   {
     id: 'S01', code: 'S01', title: 'S01 (Plan A) — Most Compact 2-Day & 4.5-Day Workweek',
-    tag: 'Min Span (9.5h)', cats: ['top', 'safe2d', 'work2d'], safe: true,
+    tag: 'Min Span (9.5h)', awBackup: true, cats: ['top', 'backups', 'safe2d', 'work2d'], safe: true,
     picks: { DL: '08', SAS: '02', AIS: '01', TIM: '10' },
     summary: 'Exact 9.5h theoretical minimum span (zero campus dead time), 142h off campus, and 4.5 workdays free — via a 6.5h nonstop Thu.',
     pros: [
@@ -105,13 +147,13 @@ const SCHEDULES = [
   },
   {
     id: 'S02', code: 'S02', title: 'S02 (Runner-Up) — #1 Allocate+ Resilient & Off-Peak',
-    tag: '79.4% Survival', cats: ['top', 'safe2d', 'work2d'], safe: true,
+    tag: 'Backup: 79.4% Survival', awBackup: true, cats: ['top', 'backups', 'safe2d', 'work2d'], safe: true,
     picks: { DL: '07/10', SAS: '03', AIS: '01', TIM: '10' },
-    summary: 'Most resilient 2-day option (2x DL capacity, 3/3 local swaps) with 0/4 peak commute trips and Thu free until 4 pm.',
+    summary: 'Most resilient worst-case backup (uses ZERO of TIM 07/DL 08/SAS 05, 2x DL capacity, 3/3 local swaps) with 0/4 peak commutes and Thu free until 4 pm.',
     pros: [
       '#1 Allocate+ survival (79.4%) using double-capacity DL 07/10 + hub SAS 03',
       '0/4 peak-hour commute trips and 19.0h Wed 9 pm → Thu 4 pm sleep recovery',
-      'Only 30m internal gap (10.0h raw span)'
+      'Only 30m internal gap (10.0h raw span); survives all 3 S04 Thu slots filling'
     ],
     cons: [
       'Wed 30m lecture squeeze: online DL lec ends 2:30 pm → lab starts 3:00 pm (8.0h Wed on campus)',
@@ -120,9 +162,9 @@ const SCHEDULES = [
   },
   {
     id: 'S05', code: 'S05', title: 'S05 — Only Safe 2-Day Finishing Thu by 5:30 pm',
-    tag: 'Free Thu Night', cats: ['top', 'safe2d', 'work2d'], safe: true,
+    tag: 'Backup: Free Thu Night', awBackup: true, cats: ['top', 'backups', 'safe2d', 'work2d'], safe: true,
     picks: { DL: '07/10', SAS: '03', AIS: '01', TIM: '07' },
-    summary: 'Only Safe 2-day schedule with just 1 late night all week — leaves Thursday evening free before Friday work.',
+    summary: 'Early-Thursday backup if DL 08 or SAS 05 fills: keeps TIM 07 and finishes Thursday by 5:30 pm (only 1 late night all week).',
     pros: [
       'Home by 5:30 pm Thursday (great rest before a full Friday workday)',
       '#2 most resilient Allocate+ setup (3/3 local 2-day swaps, 2x DL capacity)'
@@ -130,46 +172,6 @@ const SCHEDULES = [
     cons: [
       'Wed 30m online lecture squeeze + 6.0h nonstop Wed evening (3–9 pm)',
       '120-min midday gap on Thursday (2:00–4:00 pm)'
-    ]
-  },
-  {
-    id: 'S03', code: 'S03', title: 'S03 — Compact No-Squeeze w/ 90-Min Lunch',
-    tag: '11.0h Span', cats: ['safe2d'], safe: true,
-    picks: { DL: '08', SAS: '01', AIS: '01', TIM: '10' },
-    summary: 'Adds a 90-min Thursday lunch break to Plan A while keeping an 8:00 pm Thu finish and no Wed lecture squeeze.',
-    pros: [
-      '90-min lunch/study break before DL 08; finishes Thursday at 8:00 pm',
-      'No Wed lecture squeeze + 4 full 9–5 workdays free'
-    ],
-    cons: [
-      'Still has a 5.0h nonstop Thursday evening run (DL 08 3–6p → TIM 10 6–8p)'
-    ]
-  },
-  {
-    id: 'S07', code: 'S07', title: 'S07 — Zero Back-to-Back 8:00 pm Finish (No DL 08)',
-    tag: 'No DL 08 Alt', cats: ['safe2d'], safe: true,
-    picks: { DL: '13', SAS: '03', AIS: '01', TIM: '10' },
-    summary: 'Zero back-to-back transitions, finishes Thu at 8:00 pm, and avoids single-section DL 08.',
-    pros: [
-      'Max 3.0h nonstop + zero back-to-back transitions + no Wed squeeze',
-      '4 full 9–5 workdays free; finishes Thu at 8:00 pm'
-    ],
-    cons: [
-      '14.0h Wed 9 pm → Thu 11 am overnight turnaround',
-      '120-min afternoon gap (2–4 pm) + 30m dinner gap'
-    ]
-  },
-  {
-    id: 'S06', code: 'S06', title: 'S06 — Zero Back-to-Back Backup (2x DL Capacity)',
-    tag: '2x DL Backup', cats: ['safe2d'], safe: true,
-    picks: { DL: '01/09', SAS: '03', AIS: '01', TIM: '07' },
-    summary: 'Backup for S04 using double-capacity DL 01/09 (Thu 6–9 pm), with zero back-to-back classes.',
-    pros: [
-      'Double-capacity DL slot (01/09) + zero back-to-back transitions',
-      '4 full 9–5 workdays free + no Wed lecture squeeze'
-    ],
-    cons: [
-      'Two consecutive 9:00 pm nights (Wed & Thu) + 120-min Thu midday gap'
     ]
   },
   {
@@ -220,6 +222,20 @@ const SCHEDULES = [
   },
 
   // 3-Day Comfort & 2-Whole-Workday Options (Safe)
+  {
+    id: '3D-3', code: '3D-3', title: '3D-3 — Safe 1-Swap Backup If TIM 07 Full (Tue+Wed+Thu)',
+    tag: 'Backup: 3-Day If TIM 07 Full', awBackup: true, cats: ['backups', 'work2d'], safe: true,
+    picks: { DL: '08', SAS: '05', AIS: '01', TIM: '08' },
+    summary: 'Keeps DL 08 + SAS 05 completely untouched on Thursday (starts 3:00 pm, 60m dinner break) and moves TIM to Tue 12–2 pm (ideal for a Tue City Campus shift).',
+    pros: [
+      '1-class swap from S04: keeps DL 08 + SAS 05 untouched on Thursday',
+      '18.0h Wed 9 pm → Thu 3 pm recovery; Mon & Fri completely free for work',
+      'Zero back-to-back transitions (max 3.0h nonstop); attach a Tue City Campus shift'
+    ],
+    cons: [
+      '3 campus days instead of 2; consecutive late nights Wed 9 pm & Thu 8:30 pm'
+    ]
+  },
   {
     id: '3D-1', code: '3D-1', title: '3D-1 — Plan B 1-Swap Upgrade (Mon & Fri Free)',
     tag: '#1 Safe Comfort (89.5)', cats: ['top', 'work2d'], safe: true,
@@ -337,6 +353,62 @@ const SCHEDULES = [
 
   // Conditional (If AIS 02 Tue 6-9 pm unlocks — note C03 is pinned at top!)
   {
+    id: 'C07', code: 'C07', title: 'C07 — Tue AIS 1-Swap Backup (If TIM 07 Full)',
+    tag: 'Tue Backup: If TIM 07 Full', awBackup: true, cats: ['backups', 'cond', 'work2d'], safe: false,
+    picks: { DL: '08', SAS: '05', AIS: '02', TIM: '08' },
+    summary: '1-class swap from C03: moves TIM 07 → TIM 08 (Tue 12–2 pm) so you stay on 2 days (Tue+Thu), keep DL 08 + SAS 05 untouched, and slot a 4h City Campus shift Tue 2–6 pm.',
+    pros: [
+      'Stays on 2 campus days (Tue + Thu) with Wednesday completely off campus',
+      'Keeps DL 08 + SAS 05 untouched (Thu starts 3:00 pm, 60m dinner break, max 3.0h nonstop)',
+      '4-hr Tue gap (2–6 pm) pairs cleanly with a City Campus shift + Mon/Wed/Fri free'
+    ],
+    cons: [
+      'Requires greyed-out AIS 02 unlock; long Tuesday span (12–9 pm) if not working in the gap'
+    ]
+  },
+  {
+    id: 'C08', code: 'C08', title: 'C08 — Tue AIS Backup (If TIM 07 & SAS 05 Full · Thu 6p)',
+    tag: 'Tue Backup: Thu Done 6p', awBackup: true, cats: ['backups', 'cond', 'work2d'], safe: false,
+    picks: { DL: '08', SAS: '01', AIS: '02', TIM: '08' },
+    summary: 'Keeps DL 08 on 2 days (Tue+Thu) if both TIM 07 and SAS 05 fill: finishes Thursday at 6:00 pm with a 90-min break and Mon/Wed/Fri completely free.',
+    pros: [
+      'Only 1 late night all week (Tue 9 pm); Thursday finishes at 6:00 pm',
+      'Zero back-to-back runs (90m Thu lunch break) + Mon/Wed/Fri completely off campus',
+      '4-hr Tue gap (2–6 pm) fits a paid City Campus work shift'
+    ],
+    cons: [
+      'Requires greyed-out AIS 02 unlock; 4-hr Tuesday gap between TIM 08 and AIS 02'
+    ]
+  },
+  {
+    id: 'C06', code: 'C06', title: 'C06 — Tue AIS Backup (If DL 08 or SAS 05 Full · 2x DL)',
+    tag: 'Tue Backup: If DL 08 Full', awBackup: true, cats: ['backups', 'cond', 'work2d'], safe: false,
+    picks: { DL: '01/09', SAS: '03', AIS: '02', TIM: '07' },
+    summary: 'Tuesday AIS twin of S06: keeps TIM 07, uses double-capacity DL 01/09 (Thu 6–9 pm), and gives a campus-free Wednesday recovery day.',
+    pros: [
+      'Double-capacity DL slot (01 & 09) + zero back-to-back runs (max 3.0h nonstop)',
+      'Zero consecutive campus days (Tue + Thu, Wed off!) + 100% online/campus day separation',
+      'Mon, Tue (9–5), Wed, and Fri completely free for work'
+    ],
+    cons: [
+      'Requires greyed-out AIS 02 unlock; Thu finishes at 9:00 pm with a 2h midday gap'
+    ]
+  },
+  {
+    id: 'C04', code: 'C04', title: 'C04 — Tue AIS Worst-Case Backup (If ALL 3 Thu Slots Full)',
+    tag: 'Tue Backup: Worst Case', awBackup: true, cats: ['backups', 'cond', 'work2d'], safe: false,
+    picks: { DL: '13', SAS: '03', AIS: '02', TIM: '10' },
+    summary: 'Tuesday AIS twin of S07: zero overlap with TIM 07, DL 08, or SAS 05, zero back-to-back runs, campus-free Wednesday, and 8:00 pm Thu finish.',
+    pros: [
+      'Uses ZERO of TIM 07, DL 08, or SAS 05 while staying on 2 non-consecutive days (Tue+Thu)',
+      'Zero back-to-back runs (max 3.0h nonstop) + 38.0h Tue 9 pm → Thu 11 am recovery',
+      'Mon, Tue (9–5), Wed, and Fri free; finishes Thu at 8:00 pm'
+    ],
+    cons: [
+      'Requires greyed-out AIS 02 unlock; 2h Thu afternoon gap (2–4 pm)'
+    ]
+  },
+  {
     id: 'C01', code: 'C01', title: 'C01 — Compact 9.5h Tue+Thu Mirror (If AIS 02 Unlocks)',
     tag: 'Rested Plan A', cats: ['cond'], safe: false,
     picks: { DL: '08', SAS: '02', AIS: '02', TIM: '10' },
@@ -350,8 +422,8 @@ const SCHEDULES = [
     ]
   },
   {
-    id: 'C10', code: 'C10', title: 'C10 — Most Comfortable 2-Day (If AIS 02 Unlocks)',
-    tag: '76.0 Comfort · Thu 3p', cats: ['cond', 'work2d'], safe: false,
+    id: 'C10', code: 'C10', title: 'C10 — Tue AIS City-Campus Shift Combo (Worst Case · Thu 3p)',
+    tag: 'Tue Backup: Thu Done 3p', awBackup: true, cats: ['top', 'backups', 'cond', 'work2d'], safe: false,
     picks: { DL: '04', SAS: '02', AIS: '02', TIM: '08' },
     summary: 'Highest comfort score among all 2-day schedules: finishes Thursday at 3:00 pm with only 1 late night and Mon/Wed/Fri free for work.',
     pros: [
@@ -499,8 +571,10 @@ function renderSidebar() {
   list.innerHTML = items.map(s => {
     const m = computeMetrics(s);
     const isSel = s.id === state.selectedId;
+    const itemClass = s.topPick ? 'is-top-pick' : (s.awBackup ? 'is-aw-backup' : '');
+    const tagBadge = s.topPick ? 'badge-star' : (s.awBackup ? 'badge-backup' : 'badge-info');
     return `
-      <button type="button" class="sched-item ${s.topPick ? 'is-top-pick' : ''}" data-id="${s.id}" data-selected="${isSel}">
+      <button type="button" class="sched-item ${itemClass}" data-id="${s.id}" data-selected="${isSel}">
         <div class="sched-item-top">
           <span class="sched-item-title">${s.title}</span>
           <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
@@ -511,7 +585,7 @@ function renderSidebar() {
           <span>Span ${m.rawSpanH.toFixed(1)}h${m.wedSqueeze ? ` (${m.effSpanH.toFixed(1)}h eff)` : ''}</span>
         </div>
         <div class="sched-item-foot">
-          <span class="badge ${s.topPick ? 'badge-star' : 'badge-info'}">${s.tag}</span>
+          <span class="badge ${tagBadge}">${s.tag}</span>
           <span class="sched-item-codes">DL ${s.picks.DL} · SAS ${s.picks.SAS} · TIM ${s.picks.TIM}</span>
         </div>
       </button>
@@ -540,12 +614,13 @@ function renderFocusView() {
 
   const detailEl = document.getElementById('detail-header');
   detailEl.classList.toggle('is-top-pick', Boolean(s.topPick));
+  const detailTagBadge = s.topPick ? 'badge-star' : (s.awBackup ? 'badge-backup' : 'badge-info');
   detailEl.innerHTML = `
     <div class="detail-title-row">
       <h2>${s.title}</h2>
       <div class="detail-badges">
         <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe (Available)' : 'Conditional (AIS 02)'}</span>
-        <span class="badge ${s.topPick ? 'badge-star' : 'badge-info'}">${s.tag}</span>
+        <span class="badge ${detailTagBadge}">${s.tag}</span>
         ${warnBadges.join('')}
       </div>
     </div>
@@ -747,7 +822,7 @@ function renderCompareView() {
         <div class="mini-head">
           <div class="mini-title">${s.title}</div>
           <div class="detail-badges">
-            ${s.topPick ? `<span class="badge badge-star">${s.tag}</span>` : ''}
+            ${s.topPick ? `<span class="badge badge-star">${s.tag}</span>` : (s.awBackup ? `<span class="badge badge-backup">${s.tag}</span>` : '')}
             <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
           </div>
         </div>
