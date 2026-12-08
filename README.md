@@ -22,14 +22,14 @@ python -m http.server 8765
 
 Because `index.html` sits at the repository root, you can also enable **GitHub Pages** (`Settings → Pages → Deploy from branch → main / root`) to host it online.
 
-## Top Two Pinned Options
+## AW Preferred Options
 
-1. **`S04` (Safe, 2 Campus Days: Wed + Thu)**
+1. **`S04` — ★ AW Preferred #1 (Safe, 2 Campus Days: Wed + Thu)**
    - **Wed:** `AIS 01` (6:00–9:00 pm)
    - **Thu:** `TIM 07` (12:00–2:00 pm) → 60m break → `DL 08` (3:00–6:00 pm) → 60m break → `SAS 05` (7:00–8:30 pm)
    - **Why:** Uses only open classes, eliminates 6+ hr marathons, leaves Mon, Tue, Wed (9–5), and Fri free for work.
 
-2. **`C03` (`S04` Tuesday AIS Variant, 2 Campus Days: Tue + Thu — requires `AIS 02`)**
+2. **`C03` — ★ AW Preferred #2 (`S04` Tuesday AIS Variant, 2 Campus Days: Tue + Thu — requires `AIS 02`)**
    - **Tue:** `AIS 02` (6:00–9:00 pm) *(check if unlockable or waitlistable)*
    - **Thu:** `TIM 07` (12:00–2:00 pm) → 60m break → `DL 08` (3:00–6:00 pm) → 60m break → `SAS 05` (7:00–8:30 pm)
    - **Why:** Same Thursday breaks as `S04`, adds a campus-free Wednesday recovery day (+24h turnaround), and keeps all online lectures (Mon/Wed/Fri) on non-campus days.

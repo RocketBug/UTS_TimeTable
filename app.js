@@ -53,12 +53,12 @@ const SLOTS = {
 };
 
 const SCHEDULES = [
-  // ★ USER'S TOP TWO (PINNED AT TOP)
+  // ★ AW PREFERRED TOP TWO (PINNED AT TOP)
   {
-    id: 'S04', code: 'S04', title: 'S04 — Balanced 2-Day (AIS on Wed + Thu Breaks)',
-    tag: '★ Top Pick #1 (Safe)', topPick: 1, cats: ['top', 'top2', 'safe2d', 'work2d'], safe: true,
+    id: 'S04', code: 'S04', title: 'S04 — AW Preferred #1 (AIS on Wed + Thu Breaks)',
+    tag: '★ AW Preferred #1', topPick: 1, cats: ['top', 'top2', 'safe2d', 'work2d'], safe: true,
     picks: { DL: '08', SAS: '05', AIS: '01', TIM: '07' },
-    summary: 'Your #1 Safe 2-day option: Wed AIS 01 + Thu with two 60-min meal breaks, max 3.0h nonstop, 11.5h campus span, and Mon/Tue/Wed daytime/Fri free for work.',
+    summary: 'AW Preferred #1 (Safe 2-day): Wed AIS 01 + Thu with two 60-min meal breaks, max 3.0h nonstop, 11.5h campus span, and Mon/Tue/Wed daytime/Fri free for work.',
     pros: [
       'All classes currently open/safe (uses AIS 01 Wed 6–9 pm)',
       'No 6+ hr marathon: max continuous block is 3.0h with zero 0-min transitions',
@@ -71,10 +71,10 @@ const SCHEDULES = [
     ]
   },
   {
-    id: 'C03', code: 'C03', title: 'C03 (S04 Tue Variant) — AIS on Tue + Thu Breaks',
-    tag: '★ Top Pick #2 (Tue AIS)', topPick: 2, cats: ['top', 'top2', 'cond', 'work2d'], safe: false,
+    id: 'C03', code: 'C03', title: 'C03 — AW Preferred #2 (S04 Tue AIS Variant)',
+    tag: '★ AW Preferred #2', topPick: 2, cats: ['top', 'top2', 'cond', 'work2d'], safe: false,
     picks: { DL: '08', SAS: '05', AIS: '02', TIM: '07' },
-    summary: 'Exact S04 variation with AI Studio moved to Tuesday (AIS 02, 6–9 pm): inserts a full campus-free Wednesday recovery day (+24h turnaround) and 100% online/campus day separation.',
+    summary: 'AW Preferred #2 (Tuesday AIS variant of S04): moves AI Studio to Tuesday (AIS 02, 6–9 pm) for a full campus-free Wednesday recovery day (+24h turnaround) and 100% online/campus day separation.',
     pros: [
       'Zero consecutive campus days: Tue + Thu with Wednesday completely off campus!',
       '100% separation between online lectures (Mon/Wed/Fri) and campus days (Tue/Thu)',
