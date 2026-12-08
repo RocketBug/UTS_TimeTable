@@ -599,38 +599,73 @@ function computeMetrics(sched) {
 
 function getFilteredSchedules() {
   if (state.cat === 'all') return SCHEDULES;
+  if (state.cat === 'days2') return SCHEDULES.filter(s => computeMetrics(s).daysCount === 2);
+  if (state.cat === 'days3') return SCHEDULES.filter(s => computeMetrics(s).daysCount === 3);
   return SCHEDULES.filter(s => s.cats.includes(state.cat));
+}
+
+function groupSchedulesByDays(items) {
+  const buckets = new Map();
+  items.forEach(s => {
+    const m = computeMetrics(s);
+    const key = m.daysCount;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push({ s, m });
+  });
+  return Array.from(buckets.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([daysCount, entries]) => ({
+      daysCount,
+      label: daysCount === 2
+        ? '2 Campus Days — Fewest Trips'
+        : daysCount === 3
+          ? '3 Campus Days — Lighter Daily Load'
+          : `${daysCount} Campus Days — Evening / Full-Time`,
+      cls: daysCount === 2 ? 'is-2day' : daysCount === 3 ? 'is-3day' : '',
+      entries
+    }));
 }
 
 function renderSidebar() {
   const list = document.getElementById('schedule-list');
   const items = getFilteredSchedules();
-  if (!items.some(s => s.id === state.selectedId) && items.length) {
-    state.selectedId = items[0].id;
+  const groups = groupSchedulesByDays(items);
+  const flatOrdered = groups.flatMap(g => g.entries.map(e => e.s));
+
+  if (!flatOrdered.some(s => s.id === state.selectedId) && flatOrdered.length) {
+    state.selectedId = flatOrdered[0].id;
   }
 
-  list.innerHTML = items.map(s => {
-    const m = computeMetrics(s);
-    const isSel = s.id === state.selectedId;
-    const itemClass = s.topPick ? 'is-top-pick' : (s.awBackup ? 'is-aw-backup' : '');
-    const tagBadge = s.topPick ? 'badge-star' : (s.awBackup ? 'badge-backup' : 'badge-info');
-    return `
-      <button type="button" class="sched-item ${itemClass}" data-id="${s.id}" data-selected="${isSel}">
-        <div class="sched-item-top">
-          <span class="sched-item-title">${s.title}</span>
-          <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
-        </div>
-        <div class="sched-item-meta">
-          <span><strong>${m.daysCount}d</strong> (${m.campusDays.join('+')})</span>
-          <span><strong>${m.freeWorkdays.length}</strong> free 9–5d</span>
-          <span>Span ${m.rawSpanH.toFixed(1)}h${m.wedSqueeze ? ` (${m.effSpanH.toFixed(1)}h eff)` : ''}</span>
-        </div>
-        <div class="sched-item-foot">
-          <span class="badge ${tagBadge}">${s.tag}</span>
-          <span class="sched-item-codes">DL ${s.picks.DL} · SAS ${s.picks.SAS} · TIM ${s.picks.TIM}</span>
-        </div>
-      </button>
+  list.innerHTML = groups.map(group => {
+    const headerHtml = `
+      <div class="day-group-header ${group.cls}">
+        <span>${group.label}</span>
+        <span class="day-group-count">${group.entries.length}</span>
+      </div>
     `;
+    const cardsHtml = group.entries.map(({ s, m }) => {
+      const isSel = s.id === state.selectedId;
+      const itemClass = s.topPick ? 'is-top-pick' : (s.awBackup ? 'is-aw-backup' : '');
+      const tagBadge = s.topPick ? 'badge-star' : (s.awBackup ? 'badge-backup' : 'badge-info');
+      return `
+        <button type="button" class="sched-item ${itemClass}" data-id="${s.id}" data-selected="${isSel}">
+          <div class="sched-item-top">
+            <span class="sched-item-title">${s.title}</span>
+            <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
+          </div>
+          <div class="sched-item-meta">
+            <span><strong>${m.daysCount}d</strong> (${m.campusDays.join('+')})</span>
+            <span><strong>${m.freeWorkdays.length}</strong> free 9–5d</span>
+            <span>Span ${m.rawSpanH.toFixed(1)}h${m.wedSqueeze ? ` (${m.effSpanH.toFixed(1)}h eff)` : ''}</span>
+          </div>
+          <div class="sched-item-foot">
+            <span class="badge ${tagBadge}">${s.tag}</span>
+            <span class="sched-item-codes">DL ${s.picks.DL} · SAS ${s.picks.SAS} · TIM ${s.picks.TIM}</span>
+          </div>
+        </button>
+      `;
+    }).join('');
+    return headerHtml + cardsHtml;
   }).join('');
 
   list.querySelectorAll('.sched-item').forEach(btn => {
@@ -853,67 +888,81 @@ function renderCompareView() {
 
   const miniLunch = `<div class="lunch-band" style="top:${miniPx(LUNCH_START)}px; height:${miniPx(LUNCH_END) - miniPx(LUNCH_START)}px"></div>`;
 
-  grid.innerHTML = items.map(s => {
-    const m = computeMetrics(s);
-    const cols = DAYS.map(day => {
-      const evs = m.byDay[day];
-      const isWork = state.highlightWorkdays && m.freeWorkdays.includes(day);
+  const groups = groupSchedulesByDays(items);
+  grid.className = 'compare-groups';
 
-      const workBand = isWork
-        ? `<div class="workday-band" style="top:${miniPx(WORK_START)}px; height:${miniPx(WORK_END) - miniPx(WORK_START)}px"></div>`
-        : '';
+  grid.innerHTML = groups.map(group => {
+    const cardsHtml = group.entries.map(({ s, m }) => {
+      const cols = DAYS.map(day => {
+        const evs = m.byDay[day];
+        const isWork = state.highlightWorkdays && m.freeWorkdays.includes(day);
 
-      const lecs = state.showLectures
-        ? LECTURES.filter(l => l.day === day).map(l => {
-            const t = miniPx(l.start);
-            const h = Math.max(miniPx(l.end) - t - 1, 13);
-            return `<div class="mini-block mini-block-lec uts-${l.subj}" style="top:${t}px; height:${h}px"><span class="mini-cam-dot"></span>${l.subj}</div>`;
-          }).join('')
-        : '';
+        const workBand = isWork
+          ? `<div class="workday-band" style="top:${miniPx(WORK_START)}px; height:${miniPx(WORK_END) - miniPx(WORK_START)}px"></div>`
+          : '';
 
-      const blocks = evs.map(ev => {
-        const t = miniPx(ev.start);
-        const h = Math.max(miniPx(ev.end) - t - 1, 15);
-        return `<div class="mini-block uts-${ev.subj}" style="top:${t}px; height:${h}px">${ev.subj} #${ev.cid}</div>`;
+        const lecs = state.showLectures
+          ? LECTURES.filter(l => l.day === day).map(l => {
+              const t = miniPx(l.start);
+              const h = Math.max(miniPx(l.end) - t - 1, 13);
+              return `<div class="mini-block mini-block-lec uts-${l.subj}" style="top:${t}px; height:${h}px"><span class="mini-cam-dot"></span>${l.subj}</div>`;
+            }).join('')
+          : '';
+
+        const blocks = evs.map(ev => {
+          const t = miniPx(ev.start);
+          const h = Math.max(miniPx(ev.end) - t - 1, 15);
+          return `<div class="mini-block uts-${ev.subj}" style="top:${t}px; height:${h}px">${ev.subj} #${ev.cid}</div>`;
+        }).join('');
+
+        return `
+          <div class="mini-day-col">
+            <div class="mini-day-head ${isWork ? 'is-work' : ''}">${day}</div>
+            <div class="mini-day-body" style="height:${MINI_H}px">
+              ${workBand}
+              ${miniLines}
+              ${miniLunch}
+              ${lecs}
+              ${blocks}
+            </div>
+          </div>
+        `;
       }).join('');
 
       return `
-        <div class="mini-day-col">
-          <div class="mini-day-head ${isWork ? 'is-work' : ''}">${day}</div>
-          <div class="mini-day-body" style="height:${MINI_H}px">
-            ${workBand}
-            ${miniLines}
-            ${miniLunch}
-            ${lecs}
-            ${blocks}
+        <article class="mini-card ${s.topPick ? 'is-top-pick' : ''}" data-id="${s.id}" tabindex="0" role="button" aria-label="Open ${s.title} in Focus View">
+          <div class="mini-head">
+            <div class="mini-title">${s.title}</div>
+            <div class="detail-badges">
+              ${s.topPick ? `<span class="badge badge-star">${s.tag}</span>` : (s.awBackup ? `<span class="badge badge-backup">${s.tag}</span>` : '')}
+              <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
+            </div>
           </div>
-        </div>
+          <div class="mini-stats">
+            <span><strong>${m.daysCount}d</strong> (${m.campusDays.join('+')})</span>
+            <span><strong>${m.freeWorkdays.length}</strong> free 9–5d (${m.freeWorkdays.join(', ')})</span>
+            <span>Span <strong>${m.rawSpanH.toFixed(1)}h</strong>${m.wedSqueeze ? ` (${m.effSpanH.toFixed(1)}h eff)` : ''}</span>
+            <span>Max run <strong>${m.maxRunH.toFixed(1)}h</strong></span>
+          </div>
+          <div class="mini-week">
+            <div class="mini-time-col">
+              <div class="mini-day-head"></div>
+              <div class="cal-time-body" style="height:${MINI_H}px">${miniLabels}</div>
+            </div>
+            ${cols}
+          </div>
+        </article>
       `;
     }).join('');
 
     return `
-      <article class="mini-card ${s.topPick ? 'is-top-pick' : ''}" data-id="${s.id}" tabindex="0" role="button" aria-label="Open ${s.title} in Focus View">
-        <div class="mini-head">
-          <div class="mini-title">${s.title}</div>
-          <div class="detail-badges">
-            ${s.topPick ? `<span class="badge badge-star">${s.tag}</span>` : (s.awBackup ? `<span class="badge badge-backup">${s.tag}</span>` : '')}
-            <span class="badge ${s.safe ? 'badge-safe' : 'badge-cond'}">${s.safe ? 'Safe' : 'AIS 02'}</span>
-          </div>
+      <section class="compare-group">
+        <div class="compare-group-head ${group.cls}">
+          <span>${group.label}</span>
+          <span class="day-group-count">${group.entries.length} ${group.entries.length === 1 ? 'option' : 'options'}</span>
         </div>
-        <div class="mini-stats">
-          <span><strong>${m.daysCount}d</strong> (${m.campusDays.join('+')})</span>
-          <span><strong>${m.freeWorkdays.length}</strong> free 9–5d (${m.freeWorkdays.join(', ')})</span>
-          <span>Span <strong>${m.rawSpanH.toFixed(1)}h</strong>${m.wedSqueeze ? ` (${m.effSpanH.toFixed(1)}h eff)` : ''}</span>
-          <span>Max run <strong>${m.maxRunH.toFixed(1)}h</strong></span>
-        </div>
-        <div class="mini-week">
-          <div class="mini-time-col">
-            <div class="mini-day-head"></div>
-            <div class="cal-time-body" style="height:${MINI_H}px">${miniLabels}</div>
-          </div>
-          ${cols}
-        </div>
-      </article>
+        <div class="compare-grid">${cardsHtml}</div>
+      </section>
     `;
   }).join('');
 
