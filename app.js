@@ -1,16 +1,57 @@
 'use strict';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-const START_MIN = 540;  // 9:00 am
-const END_MIN = 1290;   // 9:30 pm
-const TOTAL_MINS = END_MIN - START_MIN; // 750 mins
-const WORK_START = 540; // 9:00 am
-const WORK_END = 1020;  // 5:00 pm
+const START_MIN = 540;   // 9:00 AM
+const END_MIN = 1260;    // 9:00 PM
+const TOTAL_MINS = END_MIN - START_MIN; // 720 mins (12 hours)
+const WORK_START = 540;  // 9:00 AM
+const WORK_END = 1020;   // 5:00 PM
+const LUNCH_START = 720; // 12:00 PM
+const LUNCH_END = 780;   // 1:00 PM
+
+const SUBJECT_META = {
+  DL: {
+    name: 'Deep Learning and Convolutional Neural Networks',
+    code: '42028_AUT_U_1_S',
+    activity: 'Computer Lab',
+    location: 'City (U) · room TBA',
+    lecLoc: 'ONLINE015'
+  },
+  SAS: {
+    name: 'SAS Predictive Business Analytics',
+    code: '42050_AUT_U_1_S',
+    activity: 'Computer Lab',
+    location: 'City (U) · room TBA',
+    lecLoc: 'ONLINE059'
+  },
+  AIS: {
+    name: 'Artificial Intelligence Studio',
+    code: '42174_AUT_U_1_S',
+    activity: 'Studio',
+    location: 'CB15.04 (ALA studio)',
+    lecLoc: ''
+  },
+  TIM: {
+    name: 'Technology and Innovation Management',
+    code: '49016_AUT_U_1_S',
+    activity: 'Tutorial',
+    location: 'City (U) · room TBA',
+    lecLoc: 'ONLINE060'
+  }
+};
+
+const ICONS = {
+  doc: '<svg class="uts-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1zm5 1.3V5.5h2.7L9 2.8z"/></svg>',
+  code: '<svg class="uts-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 3a1 1 0 0 1 1-1h4.5v12H3a1 1 0 0 1-1-1V3zm6.5-1H13a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8.5V2z"/></svg>',
+  type: '<svg class="uts-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2.5h5v5H2v-5zm7 0h5v5H9v-5zM2 9.5h5v5H2v-5zm7 0h5v5H9v-5z"/></svg>',
+  pin: '<svg class="uts-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5c0 3.3 4.5 8.5 4.5 8.5s4.5-5.2 4.5-8.5A4.5 4.5 0 0 0 8 1.5zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4z"/></svg>',
+  cam: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h6A1.5 1.5 0 0 1 11 4.5v1.6l2.4-1.5A.7.7 0 0 1 14.5 5.2v5.6a.7.7 0 0 1-1.1.6L11 9.9v1.6A1.5 1.5 0 0 1 9.5 13h-6A1.5 1.5 0 0 1 2 11.5v-7z"/></svg>'
+};
 
 const LECTURES = [
-  { day: 'Mon', start: 780, end: 840, subj: 'TIM', label: 'TIM Lec (Online)' },
-  { day: 'Wed', start: 780, end: 870, subj: 'DL',  label: 'DL Lec (Online)' },
-  { day: 'Fri', start: 810, end: 900, subj: 'SAS', label: 'SAS Lec (Online)' }
+  { day: 'Mon', start: 780, end: 840, subj: 'TIM', label: 'TIM Lec (Online)', isLecture: true },
+  { day: 'Wed', start: 780, end: 870, subj: 'DL',  label: 'DL Lec (Online)',  isLecture: true },
+  { day: 'Fri', start: 810, end: 900, subj: 'SAS', label: 'SAS Lec (Online)', isLecture: true }
 ];
 
 const SLOTS = {
@@ -600,6 +641,35 @@ function renderSidebar() {
   });
 }
 
+function fmtGapLabel(mins) {
+  if (mins === 0) return '0m back-to-back';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h gap`;
+  return `${h}h ${m}m gap`;
+}
+
+function renderUtsCard(ev, top, height) {
+  const meta = SUBJECT_META[ev.subj];
+  const isLec = Boolean(ev.isLecture);
+  const isCompact = (ev.end - ev.start) <= 60;
+  const codeLine = isLec ? meta.code : `${meta.code} · #${ev.cid}`;
+  const actLine = isLec ? 'Online Live Recorded' : `${meta.activity} (${fmtShort(ev.start)}–${fmtShort(ev.end)})`;
+  const locLine = isLec ? meta.lecLoc : meta.location;
+  const camHtml = isLec ? `<div class="uts-cam-badge" title="Online Live Recorded">${ICONS.cam}</div>` : '';
+
+  return `
+    <div class="uts-event uts-${ev.subj} ${isCompact ? 'is-compact' : ''}" style="top:${top + 1}px; height:${Math.max(height - 2, 62)}px" title="${meta.name} — ${fmtTime(ev.start)}–${fmtTime(ev.end)}">
+      <div class="uts-row uts-row-title">${ICONS.doc}<span class="uts-row-text">${meta.name}</span></div>
+      <div class="uts-row">${ICONS.code}<span class="uts-row-text">${codeLine}</span></div>
+      <div class="uts-row">${ICONS.type}<span class="uts-row-text">${actLine}</span></div>
+      <div class="uts-row">${ICONS.pin}<span class="uts-row-text">${locLine}</span></div>
+      ${camHtml}
+    </div>
+  `;
+}
+
 function renderFocusView() {
   renderSidebar();
   const s = SCHEDULES.find(x => x.id === state.selectedId) || SCHEDULES[0];
@@ -659,82 +729,83 @@ function renderFocusView() {
     </div>
   `;
 
-  // Proportional Focus Calendar (9:00 am – 9:30 pm = 750 mins, 40px/hr = 500px tall)
-  const PX_PER_HR = 40;
+  // Proportional Focus Calendar (9:00 AM – 9:00 PM = 720 mins, 72px/hr = 864px tall)
+  const PX_PER_HR = 72;
   const BODY_H = (TOTAL_MINS / 60) * PX_PER_HR;
   const minToPx = min => ((min - START_MIN) / 60) * PX_PER_HR;
 
-  let hourLabels = '';
-  for (let h = 9; h <= 21; h++) {
-    const lbl = h === 12 ? '12 pm' : h > 12 ? `${h - 12} pm` : `${h} am`;
-    hourLabels += `<div class="cal-hour-label" style="top:${minToPx(h * 60)}px">${lbl}</div>`;
+  let hourCells = '';
+  for (let h = 9; h <= 20; h++) {
+    const lbl = h === 12 ? '12:00 PM' : h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`;
+    const lunchSub = h === 12 ? '<span class="cal-lunch-sub">LUNCH</span>' : '';
+    hourCells += `<div class="cal-hour-cell" style="top:${minToPx(h * 60)}px; height:${PX_PER_HR}px"><span>${lbl}</span>${lunchSub}</div>`;
   }
 
   let hourLines = '';
-  for (let mVal = START_MIN; mVal <= 1260; mVal += 30) {
+  for (let mVal = START_MIN + 30; mVal < END_MIN; mVal += 30) {
     const isHalf = mVal % 60 !== 0;
     hourLines += `<div class="cal-hour-line ${isHalf ? 'is-half' : ''}" style="top:${minToPx(mVal)}px"></div>`;
   }
 
+  const lunchBand = `<div class="lunch-band" style="top:${minToPx(LUNCH_START)}px; height:${minToPx(LUNCH_END) - minToPx(LUNCH_START)}px"></div>`;
+
   const dayCols = DAYS.map(day => {
-    const evs = m.byDay[day];
-    const hasCampus = evs.length > 0;
+    const campusEvs = m.byDay[day];
+    const lecEvs = state.showLectures ? LECTURES.filter(l => l.day === day) : [];
+    const allEvs = [...campusEvs, ...lecEvs].sort((a, b) => a.start - b.start);
+    const hasCampus = campusEvs.length > 0;
     const isFree9to5 = m.freeWorkdays.includes(day);
-    const dayHrs = evs.reduce((acc, e) => acc + (e.end - e.start), 0) / 60;
+    const dayHrs = campusEvs.reduce((acc, e) => acc + (e.end - e.start), 0) / 60;
 
     const workBand = (state.highlightWorkdays && isFree9to5)
-      ? `<div class="workday-band" style="top:${minToPx(WORK_START)}px; height:${minToPx(WORK_END) - minToPx(WORK_START)}px"><span class="workday-band-tag">Free 9–5</span></div>`
+      ? `<div class="workday-band" style="top:${minToPx(WORK_START)}px; height:${minToPx(WORK_END) - minToPx(WORK_START)}px"></div>`
       : '';
 
-    const lecs = state.showLectures
-      ? LECTURES.filter(l => l.day === day).map(l => {
-          const top = minToPx(l.start);
-          const height = Math.max(minToPx(l.end) - top - 2, 24);
-          return `
-            <div class="event-block event-lec" style="top:${top}px; height:${height}px">
-              <div class="event-title">${l.label}</div>
-              <div class="event-time">${fmtTime(l.start)}–${fmtTime(l.end)}</div>
-            </div>
-          `;
-        }).join('')
-      : '';
-
-    const classBlocks = evs.map(ev => {
+    const cardsHtml = allEvs.map(ev => {
       const top = minToPx(ev.start);
-      const height = Math.max(minToPx(ev.end) - top - 2, 28);
-      return `
-        <div class="event-block event-class event-${ev.subj}" style="top:${top}px; height:${height}px">
-          <div class="event-title">${ev.subj} ${ev.cid}</div>
-          <div class="event-time">${fmtTime(ev.start)}–${fmtTime(ev.end)}</div>
-        </div>
-      `;
+      const height = minToPx(ev.end) - top;
+      return renderUtsCard(ev, top, height);
     }).join('');
 
-    const gapPills = m.gapsDetail.filter(g => g.day === day).map(g => {
-      if (g.mins === 0) {
-        return `<div class="gap-pill gap-zero" style="top:${minToPx(g.start)}px">0m back-to-back</div>`;
+    // Vertical dotted gap connectors + pills between consecutive visible events on the same day
+    let gapsHtml = '';
+    for (let i = 1; i < allEvs.length; i++) {
+      const prev = allEvs[i - 1];
+      const next = allEvs[i];
+      const gapMins = next.start - prev.end;
+      if (gapMins < 0) continue;
+
+      if (gapMins === 0) {
+        const y = minToPx(next.start);
+        gapsHtml += `<div class="gap-pill gap-zero" style="top:${y}px">0m back-to-back</div>`;
+      } else {
+        const y1 = minToPx(prev.end);
+        const y2 = minToPx(next.start);
+        const midY = (y1 + y2) / 2;
+        const isShort = gapMins <= 60;
+        const pillCls = isShort ? 'gap-short' : 'gap-sand';
+        const lineCls = isShort ? 'gap-line gap-line-short' : 'gap-line';
+        gapsHtml += `<div class="${lineCls}" style="top:${y1}px; height:${Math.max(y2 - y1, 0)}px"></div>`;
+        gapsHtml += `<div class="gap-pill ${pillCls}" style="top:${midY}px">${fmtGapLabel(gapMins)}</div>`;
       }
-      const mid = (g.start + g.end) / 2;
-      const cls = g.mins <= 60 ? 'gap-good' : 'gap-long';
-      return `<div class="gap-pill ${cls}" style="top:${minToPx(mid)}px">${g.mins}m break</div>`;
-    }).join('');
+    }
 
-    const headerPill = (state.highlightWorkdays && isFree9to5 && !hasCampus)
+    const headerSub = (state.highlightWorkdays && isFree9to5 && !hasCampus)
       ? '<span class="badge badge-work">Free 9–5</span>'
       : `<span class="cal-day-sub ${hasCampus ? 'is-campus' : ''}">${hasCampus ? `${dayHrs}h campus` : 'Off campus'}</span>`;
 
     return `
       <div class="cal-day-col">
-        <div class="cal-day-head ${hasCampus ? '' : 'is-off'}">
-          <span class="cal-day-name">${day}</span>
-          ${headerPill}
+        <div class="cal-day-head">
+          <span class="cal-day-name ${!hasCampus ? 'is-off-accent' : ''}">${day}</span>
+          ${headerSub}
         </div>
         <div class="cal-day-body" style="height:${BODY_H}px">
-          ${hourLines}
           ${workBand}
-          ${lecs}
-          ${classBlocks}
-          ${gapPills}
+          ${hourLines}
+          ${lunchBand}
+          ${gapsHtml}
+          ${cardsHtml}
         </div>
       </div>
     `;
@@ -744,7 +815,7 @@ function renderFocusView() {
     <div class="cal-grid">
       <div class="cal-time-col">
         <div class="cal-corner"></div>
-        <div class="cal-time-body" style="height:${BODY_H}px">${hourLabels}</div>
+        <div class="cal-time-body" style="height:${BODY_H}px">${hourCells}</div>
       </div>
       ${dayCols}
     </div>
@@ -765,20 +836,22 @@ function renderFocusView() {
 function renderCompareView() {
   const items = getFilteredSchedules();
   const grid = document.getElementById('compare-grid');
-  const MINI_PX_HR = 14; // 12.5 hrs * 14 = 175px tall
+  const MINI_PX_HR = 15; // 12 hrs * 15 = 180px tall
   const MINI_H = (TOTAL_MINS / 60) * MINI_PX_HR;
   const miniPx = min => ((min - START_MIN) / 60) * MINI_PX_HR;
 
   let miniLabels = '';
-  [9, 12, 15, 18, 21].forEach(h => {
+  [9, 12, 15, 18, 20].forEach(h => {
     const lbl = h === 12 ? '12p' : h > 12 ? `${h - 12}p` : `${h}a`;
-    miniLabels += `<div class="mini-time-lbl" style="top:${miniPx(h * 60)}px">${lbl}</div>`;
+    miniLabels += `<div class="mini-time-lbl" style="top:${miniPx(h * 60) + 7}px">${lbl}</div>`;
   });
 
   let miniLines = '';
-  [540, 720, 900, 1080, 1260].forEach(mv => {
+  [720, 900, 1080].forEach(mv => {
     miniLines += `<div class="cal-hour-line" style="top:${miniPx(mv)}px"></div>`;
   });
+
+  const miniLunch = `<div class="lunch-band" style="top:${miniPx(LUNCH_START)}px; height:${miniPx(LUNCH_END) - miniPx(LUNCH_START)}px"></div>`;
 
   grid.innerHTML = items.map(s => {
     const m = computeMetrics(s);
@@ -793,23 +866,24 @@ function renderCompareView() {
       const lecs = state.showLectures
         ? LECTURES.filter(l => l.day === day).map(l => {
             const t = miniPx(l.start);
-            const h = Math.max(miniPx(l.end) - t - 1, 10);
-            return `<div class="mini-block event-lec" style="top:${t}px; height:${h}px; z-index:2">${l.subj}</div>`;
+            const h = Math.max(miniPx(l.end) - t - 1, 13);
+            return `<div class="mini-block mini-block-lec uts-${l.subj}" style="top:${t}px; height:${h}px"><span class="mini-cam-dot"></span>${l.subj}</div>`;
           }).join('')
         : '';
 
       const blocks = evs.map(ev => {
         const t = miniPx(ev.start);
-        const h = Math.max(miniPx(ev.end) - t - 1, 14);
-        return `<div class="mini-block event-${ev.subj}" style="top:${t}px; height:${h}px; z-index:3">${ev.subj} ${ev.cid} (${fmtShort(ev.start)})</div>`;
+        const h = Math.max(miniPx(ev.end) - t - 1, 15);
+        return `<div class="mini-block uts-${ev.subj}" style="top:${t}px; height:${h}px">${ev.subj} #${ev.cid}</div>`;
       }).join('');
 
       return `
         <div class="mini-day-col">
           <div class="mini-day-head ${isWork ? 'is-work' : ''}">${day}</div>
           <div class="mini-day-body" style="height:${MINI_H}px">
-            ${miniLines}
             ${workBand}
+            ${miniLines}
+            ${miniLunch}
             ${lecs}
             ${blocks}
           </div>
